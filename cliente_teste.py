@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import sys
 
 from mcp import ClientSession, StdioServerParameters
@@ -27,21 +28,23 @@ def _como_lista(valor):
 
 async def main() -> dict:
     params = StdioServerParameters(command=sys.executable, args=["servidor_mcp.py"])
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    # O autograde junta stderr ao stdout: descarta o stderr do server (logs).
+    with open(os.devnull, "w") as errlog:
+        async with stdio_client(params, errlog=errlog) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
 
-            tools = await session.list_tools()
-            nomes = [t.name for t in tools.tools]
+                tools = await session.list_tools()
+                nomes = [t.name for t in tools.tools]
 
-            criar = await session.call_tool("criar_tarefa", {"titulo": "tarefa via mcp"})
-            listar = await session.call_tool("listar_tarefas", {})
+                criar = await session.call_tool("criar_tarefa", {"titulo": "tarefa via mcp"})
+                listar = await session.call_tool("listar_tarefas", {})
 
-            return {
-                "tools": nomes,
-                "criar_resultado": _parse(criar),
-                "listar_resultado": _como_lista(_parse(listar)),
-            }
+                return {
+                    "tools": nomes,
+                    "criar_resultado": _parse(criar),
+                    "listar_resultado": _como_lista(_parse(listar)),
+                }
 
 
 if __name__ == "__main__":
